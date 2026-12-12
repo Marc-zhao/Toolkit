@@ -1,19 +1,36 @@
 (() => {
   const one = selector => document.querySelector(selector);
   const levels = {
-    foundation: {options:['discover','carry','forget'],description:'3 个选项 · 分步提示',hints:['想一想：沿河流前进的目的是什么？','这里需要一个表示“发现”的动词。']},
-    standard: {options:['carry','protect','discover','forget'],description:'4 个选项 · 精简提示',hints:['关注 followed the river 与 lost library 之间的关系。']},
-    advanced: {options:['preserve','discover','restore','describe'],description:'4 个选项 · 独立判断',hints:[]}
+    foundation: {description:'基础句 · 3 个选项', hints:['先看句子里的地点或时间。','找出能和前半句形成因果关系的词。'],tasks:[
+      ['It is dark in the cave. Please turn on the ____.','light','snow','sea','light 在这里指灯。'],
+      ['The train is leaving. Let’s ____ to the station!','run','sleep','sit','run to the station 表示跑向车站。'],
+      ['My bottle is empty. Can I have some ____?','water','books','keys','empty 表示空的，瓶子里可以装 water。']
+    ]},
+    standard: {description:'语境判断 · 4 个选项', hints:['先判断人物的目的，再排除不合语境的动作。'],tasks:[
+      ['The river is too deep to walk across, so we need to ____ a boat.','rent','sell','count','wash','rent a boat 表示租船，解决过河的问题。'],
+      ['To keep the map dry, she ____ it in a plastic bag.','sealed','drew','lost','tore','sealed it in a bag 表示把它密封在袋中。'],
+      ['We left before sunrise to ____ the midday heat.','avoid','create','measure','increase','avoid the heat 表示避开高温。']
+    ]},
+    advanced: {description:'语义辨析 · 独立作答',hints:[],tasks:[
+      ['The two accounts disagree, so we must ____ the claim before publishing it.','verify','withdraw','invent','dismiss','verify 意为核实。证词矛盾时，需要先核查事实。'],
+      ['The footprints ended at a solid wall, suggesting there might be a ____ passage.','concealed','crowded','familiar','public','concealed 指隐藏的，解释了脚印为何在墙边中断。'],
+      ['Although the signal was faint, its steady rhythm ruled out ____ interference.','random','regular','deliberate','repeated','random 指无规律的，与 steady rhythm 构成对照。']
+    ]}
   };
-  let currentLevel='foundation';
-  let solved=false;
-  let hintIndex=0;
+  const position={foundation:0,standard:0,advanced:0};
+  let currentLevel='foundation', solved=false, hintIndex=0;
+  function currentTask() {return levels[currentLevel].tasks[position[currentLevel]];}
   function renderSample() {
-    solved=false;hintIndex=0;
+    solved=false; hintIndex=0;
     const level=levels[currentLevel];
+    const [sentence, ...options]=currentTask();
+    options.pop();
+    const target=(position[currentLevel]+Object.keys(levels).indexOf(currentLevel)+1)%options.length;
+    options.splice(target,0,options.shift());
+    one('.sample-question').innerHTML=sentence.replace('____','<span class="sample-blank">?</span>');
     one('#level-description').textContent=level.description;
-    one('#sample-options').innerHTML=level.options.map((word,index)=>`<button class="sample-option" data-sample-answer="${word}"><small>${String.fromCharCode(65+index)}</small>${word}</button>`).join('');
-    one('#sample-feedback').textContent='先读句子，再选择最符合语境的词。';
+    one('#sample-options').innerHTML=options.map((word,index)=>'<button class="sample-option" data-sample-answer="'+word+'"><small>'+String.fromCharCode(65+index)+'</small>'+word+'</button>').join('');
+    one('#sample-feedback').textContent='第 '+(position[currentLevel]+1)+' / '+level.tasks.length+' 题';
     one('#sample-hint').disabled=true;
     one('#sample-hint').textContent=level.hints.length?'查看提示':'本层级无提示';
   }
@@ -25,20 +42,21 @@
     });
   }
   document.querySelectorAll('[data-level]').forEach(button=>button.addEventListener('click',()=>{
+    if (currentLevel===button.dataset.level) return;
     currentLevel=button.dataset.level;
     setTab('[data-level]',currentLevel,'data-level','#sample-panel');renderSample();
   }));
   one('#sample-options').addEventListener('click',event=>{
     const button=event.target.closest('[data-sample-answer]');
     if(!button||solved)return;
-    if(button.dataset.sampleAnswer==='discover') {
+    if(button.dataset.sampleAnswer===currentTask()[1]) {
       solved=true;button.classList.add('correct');
       document.querySelectorAll('[data-sample-answer]').forEach(b=>b.disabled=true);
-      one('#sample-feedback').textContent='答对了。discover 表示“发现”，他们沿着河流寻找失落的图书馆。';
+      one('#sample-feedback').textContent='答对了。'+currentTask().at(-1);
       one('#sample-hint').disabled=true;
     } else {
       button.classList.add('wrong');button.disabled=true;
-      one('#sample-feedback').textContent=levels[currentLevel].hints.length?'还不符合句意。再读一遍句子，或打开提示。':'再推敲一下：他们顺着河流前进，是为了对图书馆做什么？';
+      one('#sample-feedback').textContent=levels[currentLevel].hints.length?'还不符合句意。再读一遍句子，或打开提示。':'再看上下文的逻辑关系，试试别的词。';
       one('#sample-hint').disabled=!levels[currentLevel].hints.length;
     }
   });
@@ -49,7 +67,10 @@
     hintIndex+=1;
     one('#sample-hint').textContent=hintIndex<hints.length?'下一条提示':'再次查看提示';
   });
-  one('#sample-reset').addEventListener('click',renderSample);
+  one('#sample-reset').addEventListener('click',()=>{
+    position[currentLevel]=(position[currentLevel]+1)%levels[currentLevel].tasks.length;
+    renderSample();
+  });
   renderSample();
 
   document.addEventListener('vocaquest:demo-progress',event=>{
@@ -62,7 +83,6 @@
     one('#achievement-title').textContent=count===3?'第一段旅程 · 已点亮':'第一段旅程';
     one('#achievement-detail').textContent=count===3?'本次体验纪念章，不计入正式成就':'完成体验后点亮这枚纪念章';
     one('#growth-status').textContent=route?`已确认下一条路线：${route}。你的选择已经留在这段旅程里。`:count===3?'三个词已完成练习，红桥已经苏醒。现在可以选择下一条路线。':count?`已完成 ${count} 个词的练习，继续修复铁轨。`:'从三个词开始，让通往图书馆的红桥苏醒。';
-    one('#growth-play').firstChild.textContent=count?'继续这段旅程':'走出第一步';
   });
 
   // Fictional datasets keep the public report demonstration separate from student data.

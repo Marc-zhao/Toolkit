@@ -7,7 +7,7 @@ let lastPageTrigger = null;
 function restorePageFocus() {
   if (lastPageTrigger?.isConnected) lastPageTrigger.focus({preventScroll:true});
 }
-const demo = { index: 0, correct: 0, wrong: new Set(), answered: false, route: null, pendingRoute: null };
+const demo = { index: 0, correct: 0, answered: false, route: null, pendingRoute: null };
 function publishDemoProgress() {
   document.dispatchEvent(new CustomEvent('vocaquest:demo-progress', {detail:{count:demo.correct,route:demo.route ? routes[demo.route].name : null}}));
 }
@@ -50,15 +50,17 @@ function chooseHero(id) {
   document.querySelectorAll('[data-hero]').forEach(button => {
     button.setAttribute('aria-pressed',String(button.dataset.hero === id));
   });
+  $('#hero-portrait').dataset.portrait = id;
+  $('#hero-portrait figcaption').textContent = heroes[id].name;
   $('#hero-clue').textContent = demo.route ? heroes[id][demo.route] : heroes[id].clue;
 }
 chooseHero(heroId);
-function chapter(id) {
-  return routes[id].story + heroes[heroId][id];
-}
 function openDialog(id) {
   const dialog = document.getElementById(id);
+  const other = $('dialog[open]');
+  if (other && other !== dialog) other.close();
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
 function closeDialog(id) {
@@ -77,20 +79,259 @@ document.querySelectorAll('dialog').forEach(dialog => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
   });
 });
-function info(html) { $('#info-content').innerHTML = html; openDialog('info-dialog'); }
-function showWorld() {
-  info(`<div class="eyebrow">THE VALLEY OF WORDS</div><h2 id="info-title">世界很大，从这里出发。</h2><p>沿着词语留下的线索，走向下一段故事。</p><div class="world-stops"><button data-place="bridge"><span>01</span><span><strong>红桥驿站</strong><small>${demo.correct === 3 ? '试炼已完成' : '三个词，修复一座桥'}</small></span>${arrow}</button><button data-place="library"><span>02</span><span><strong>回声图书馆</strong><small>${demo.route ? '已解锁：' + routes[demo.route].name : '下一段故事，由你选择'}</small></span>${arrow}</button></div>`);
+
+const worlds = {
+  bridge: {
+    headline:'把单词，学成一场冒险。',
+    summary:'从词义到句子填空，练习随你的水平调整。<br>每学会一个词，故事就往前走一步。',
+    title:'破碎星图', place:'红桥驿站', art:'star-chart', task:'修桥填空',
+    intro:'暴雨冲断了最后一班列车的轨道。补全三句话，唤醒守桥者，列车才能驶向浮空城。',
+    reward:'红桥守护者'
+  },
+  river: {
+    headline:'潮水带走了王国的记忆。',
+    summary:'王钟响了十二次，只剩三张残缺的档案。<br>配对英文和词义，让失落的名字重现。',
+    title:'深渊王冠', place:'潮汐密库', art:'abyss-crown', task:'词义配对',
+    intro:'失落王国的档案被潮水冲散了。把三个词和对应的释义配对，在王钟响起前找回印记。',
+    reward:'潮汐译者'
+  },
+  tower: {
+    headline:'追上日出前的最后一班车。',
+    summary:'时刻表被改写，站长只留下两封电报。<br>读懂英文线索，找出发车时间和站台。',
+    title:'太阳引擎', place:'零号车站', art:'sun-engine', task:'阅读推理',
+    intro:'零号列车的时刻表被人改写了。读懂站长留下的两封电报，找到唯一能碰上日出的车。',
+    reward:'黎明领航员'
+  }
+};
+const vocab = {
+  brave:['勇敢的','It was brave of you to speak up.'],
+  discover:['发现','They hope to discover a hidden island.'],
+  repair:['修复','Can you repair my old watch?'],
+  current:['水流','A strong current swept the boat away.'],
+  crown:['王冠','The crown was made of silver.'],
+  shore:['岸边','We reached the shore before sunset.'],
+  departure:['出发','The departure time is printed on the ticket.'],
+  platform:['站台','We waited on the platform for the train.']
+};
+const telegrams = [
+  {text:'The last train leaves at 7:50. Your train departs twenty minutes earlier. Be on board five minutes before departure.',ask:'When must you be on board?',answers:['7:25','7:30','7:45'],correct:0,word:'departure',hint:'先算发车时间，再减去提前登车的时间。',solution:'7:50 提前 20 分钟是 7:30，登车还要提前 5 分钟。'},
+  {text:'Trains for the east normally use Platform 3. Today they leave from the platform directly opposite it, Platform 6. The westbound service has moved to Platform 1.',ask:'Which platform takes you toward the rising sun?',answers:['Platform 1','Platform 3','Platform 6'],correct:2,word:'platform',hint:'注意 normally 和 today 的区别，太阳从东方升起。',solution:'去东方的列车今天改在 6 号站台发车。'}
+];
+const pairs = ['current','crown','shore'];
+const atlas = {
+  current:'bridge', matched:new Set(), selected:null, telegram:0, read:false,
+  mistakes:new Set(), reviewed:new Set(), endings:new Set(), archiveIndex:0
+};
+function progress(key) {
+  if (key==='bridge') return [demo.correct,3];
+  if (key==='river') return [atlas.matched.size,pairs.length];
+  return [atlas.telegram,telegrams.length];
 }
-function showPlace(place) {
-  if (place === 'bridge') info(`<div class="eyebrow">CHAPTER 01 / 红桥驿站</div><h2 id="info-title">桥在等一个答案。</h2><p>一场暴雨冲断了山谷的铁路。帮它在三个句子里找回失落的词，让通往图书馆的路重新出现。</p><button class="button primary" data-action="play">${demo.correct === 3 ? '查看冒险进度' : '进入试炼'}${arrow}</button><p class="info-note">体验关卡 · 3 道题 · 不影响真实学习进度</p>`);
-  else info(`<div class="eyebrow">CHAPTER 02 / 回声图书馆</div><h2 id="info-title">每本书，都记得你。</h2><p>${demo.route ? chapter(demo.route) : '传说这座图书馆收藏的不是书，而是人们忘记的故事。穿过红桥后，你可以沿河谷寻找书页，也可以登上钟楼追寻线索。'}</p><button class="button primary" data-action="play">${demo.route ? '查看本次旅程' : '从红桥开始'}${arrow}</button><p class="info-note">这里展示的是官网体验故事，不会切换现有词包。</p>`);
+function cleared(key) {
+  const [count,total]=progress(key);
+  return count===total && (key!=='bridge' || atlas.endings.size>0);
+}
+function unfinished() {
+  return Object.keys(worlds).find(key=>!cleared(key));
+}
+function score() {
+  return Object.keys(worlds).reduce((xp,key)=>xp+10*progress(key)[0],0)+atlas.endings.size*10;
+}
+const imageURL = key=>'assets/story/'+worlds[key].art+'-map.jpg';
+function selectWorld(key) {
+  atlas.current=key;
+  const world=worlds[key];
+  $('.hero').dataset.scene=key;
+  $('.hero-copy h2').textContent=world.headline;
+  $('.hero-copy p').innerHTML=world.summary;
+  const img=$('.landscape');
+  img.src=imageURL(key);
+  img.alt=world.title+' · '+world.place;
+  $('#world').classList.remove('reveal');
+  void img.offsetWidth;
+  $('#world').classList.add('reveal');
+  $('.waypoint-task span').textContent=world.place;
+  document.querySelectorAll('[data-destination]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.destination===key));
+  });
+  refresh();
+}
+function refresh() {
+  const n=Object.keys(worlds).filter(cleared).length;
+  $('#world-total').textContent=n+' / 3';
+  $('#xp-counter').textContent=score()+' XP';
+  document.querySelectorAll('.xp-meter i').forEach((bar,i)=>bar.classList.toggle('on',n>i));
+  document.querySelectorAll('[data-destination]').forEach(button=>{
+    const key=button.dataset.destination;
+    const done=cleared(key);
+    button.classList.toggle('finished',done);
+    button.querySelector('em').textContent=done?'已通关':worlds[key].task;
+  });
+  const current=atlas.current;
+  const next=unfinished();
+  $('#hero-start span').textContent=cleared(current) ? (next?'前往'+worlds[next].title:finale.solved?'阅读通关信':'解锁终章')
+    : progress(current)[0] ? '继续'+worlds[current].task
+    : current==='bridge'?'开启冒险':'开始'+worlds[current].task;
+  $('#rail-play').firstChild.textContent=demo.route?(atlas.endings.has(demo.route)?'探索另一条支线':'继续支线'):demo.correct===3?'选择路线':demo.correct?'继续修桥':'进入试炼';
+  if(demo.route && atlas.endings.size===2) $('#rail-play').firstChild.textContent='回看双结局';
+  $('#hero-role').textContent='主角 · '+heroes[heroId].name;
+}
+function info(html) {
+  $('#info-content').innerHTML=html;
+  openDialog('info-dialog');
+  const heading=$('#info-title');
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+}
+const backMap='<button class="button secondary" data-action="world">世界地图</button>';
+const records='<button class="button primary" data-action="journal">冒险档案</button>';
+function panel(label,title,content,actions='') {
+  info('<div class="eyebrow">'+label+'</div><h2 id="info-title">'+title+'</h2>'+content+(actions?'<div class="quest-bottom">'+actions+'</div>':''));
+}
+function showWorld() {
+  panel('WORLD MAP','选择目的地',Object.entries(worlds).map(([key,w])=>
+    '<button class="journal-row" data-brief="'+key+'"><strong>'+w.title+'<small>'+w.place+' · '+w.task+'</small></strong><span>'+(cleared(key)?'已通关':progress(key).join(' / '))+'</span></button>'
+  ).join(''),'<button class="button secondary" data-action="library">回声图书馆</button>'+records);
+}
+function brief(key) {
+  selectWorld(key);
+  const world=worlds[key];
+  const done=cleared(key);
+  panel(world.title+' / '+world.task,world.place,
+    '<img class="dialog-image" alt="" src="'+imageURL(key)+'"><p>'+world.intro+'</p><p>进度 '+progress(key).join(' / ')+' · '+(done?'已获得':'通关称号')+'「'+world.reward+'」</p>',
+    backMap+'<button class="button primary" data-open="'+key+'">'+(done?(key==='bridge'?'分支旅程':'查看结局'):progress(key)[0]?'继续挑战':'开始挑战')+arrow+'</button>');
+}
+function showRoles() {
+  panel('PLAYER SELECT','选择你的主角','<div class="pick-list role-picker">'+Object.entries(heroes).map(([id,h])=>
+    '<button data-hero="'+id+'" aria-pressed="'+(heroId===id)+'"><span class="hero-avatar"></span><span>'+h.name+'<small>'+h.clue+'</small></span></button>'
+  ).join('')+'</div><p id="role-summary" role="status">当前主角：'+heroes[heroId].name+'</p>','<button class="button primary" data-close="info-dialog">返回地图</button>');
+}
+function journal() {
+  const rows=Object.entries(worlds).map(([key,w])=>'<button class="journal-row" data-brief="'+key+'"><strong>'+w.title+'<small>'+(cleared(key)?'已获得 · '+w.reward:'挑战中 · '+w.task)+'</small></strong><span>'+progress(key).join(' / ')+'</span></button>');
+  panel('PLAYER LOG / 试玩记录',heroes[heroId].name+' · '+score()+' XP',rows.join('')+
+    '<p>支线结局 '+atlas.endings.size+' / 2 · 待复习 '+pendingWords().length+' 词</p><p class="info-note">经验和称号只用于官网试玩，不影响正式账号。</p>',
+    '<button class="button secondary" data-action="review">复习错词</button>'+
+    (unfinished()?'<button class="button primary" data-brief="'+unfinished()+'">下一站 · '+worlds[unfinished()].title+'</button>':demo.route?'<button class="button primary" data-action="bridge">支线旅程</button>':''));
+}
+function library() {
+  const words=Object.keys(vocab);
+  const key=words[atlas.archiveIndex];
+  const [meaning,example]=vocab[key];
+  panel('WORD ARCHIVE','回声图书馆',
+    '<div class="cards">'+words.map((word,i)=>'<button data-card="'+i+'" aria-pressed="'+(word===key)+'">'+word+'</button>').join('')+'</div>'+
+    '<div class="vocab"><strong>'+key+'</strong> · '+meaning+'<p>'+example+'</p></div>',
+    '<button class="button secondary" data-action="review">错词复习</button><button class="button primary" data-card="'+((atlas.archiveIndex+1)%words.length)+'">下一张 '+arrow+'</button>');
+}
+const pendingWords=()=>[...atlas.mistakes].filter(word=>!atlas.reviewed.has(word));
+function markWrong(word) {
+  atlas.mistakes.add(word);
+  atlas.reviewed.delete(word);
+}
+function review() {
+  const words=pendingWords();
+  if (!words.length) {
+    panel('REVIEW',atlas.mistakes.size?'错词已全部巩固':'暂时没有错词',
+      '<p>'+(atlas.mistakes.size?'本次已独立拼对 '+atlas.reviewed.size+' 个词。':'世界挑战中答错的单词会收在这里。')+'</p>',
+      '<button class="button secondary" data-action="library">浏览词卡</button>'+backMap);
+    return;
+  }
+  const word=words[0];
+  panel('REVIEW / 还剩 '+words.length+' 词','拼写复习',
+    '<p lang="en">'+vocab[word][1].replace(word,'_____')+'</p><form class="spelling" id="review-form"><input aria-label="补全单词" autocomplete="off" autocorrect="off" spellcheck="false" required placeholder="补全单词"><button class="button primary">核对</button></form><p id="review-note" role="status"></p>',backMap);
+  $('#review-form').onsubmit=e=>{
+    e.preventDefault();
+    if(e.target.querySelector('input').value.trim().toLowerCase()!==word) {
+      $('#review-note').textContent='首字母是 '+word[0]+'，共 '+word.length+' 个字母。再试一次。';
+      return;
+    }
+    atlas.reviewed.add(word);
+    $('#review-note').textContent='正确！'+word+' · '+vocab[word][0];
+    e.target.outerHTML='<button class="button primary" data-action="review">'+(pendingWords().length?'下一个词':'完成复习')+'</button>';
+  };
+}
+
+function finishWorld(key) {
+  refresh();
+  const next=unfinished();
+  const follow=next?'<button class="button primary" data-brief="'+next+'">前往'+worlds[next].title+arrow+'</button>':finaleButton();
+  panel('QUEST COMPLETE / '+worlds[key].title,worlds[key].reward,
+    '<img class="dialog-image" alt="" src="'+imageURL(key)+'"><p>'+(key==='river'?'潮水退去，王冠的倒影里出现了第十三座钟。你收起印记，把这一天留在了王国的记忆里。':'你在日出前登上零号列车。车票背面，那行不断消失的字终于定格：明天，照常发车。')+'</p><p>获得称号「'+worlds[key].reward+'」 · 试玩累计 '+score()+' XP</p>',
+    '<button class="button secondary" data-replay="'+key+'">重玩本关</button>'+follow);
+}
+function matchWords() {
+  if (cleared('river')) return finishWorld('river');
+  function pairButton(word,col) {
+    const done=atlas.matched.has(word);
+    return '<button data-'+col+'="'+word+'" '+(done?'disabled':'')+' aria-pressed="'+(col==='word' && atlas.selected===word)+'">'+(col==='word'?word:vocab[word][0])+'</button>';
+  }
+  panel('深渊王冠 / 词义配对','潮汐密库 · '+atlas.matched.size+' / 3',
+    '<img class="dialog-image" src="'+imageURL('river')+'" alt=""><div class="pairs"><div>'+pairs.map(w=>pairButton(w,'word')).join('')+'</div><div>'+[pairs[2],pairs[0],pairs[1]].map(w=>pairButton(w,'meaning')).join('')+'</div></div><p id="match-note" role="status">选择一个英文词，再找出对应的中文释义。</p>',backMap);
+}
+function matchMeaning(word) {
+  if(!atlas.selected) {$('#match-note').textContent='先选一个英文词。'; return;}
+  if(atlas.selected!==word) {
+    markWrong(atlas.selected);
+    $('#match-note').textContent='还差一点。'+vocab[atlas.selected][1];
+    return;
+  }
+  atlas.matched.add(word);
+  atlas.selected=null;
+  refresh();
+  matchWords();
+  if($('#match-note')) $('#match-note').textContent='已归档：'+word+' · '+vocab[word][0];
+}
+function readTelegram() {
+  if(cleared('tower')) return finishWorld('tower');
+  const q=telegrams[atlas.telegram];
+  panel('太阳引擎 / 阅读推理','站长的电报 · '+(atlas.telegram+1)+' / 2',
+    '<p lang="en">'+q.text+'</p><h3 lang="en">'+q.ask+'</h3><div class="pick-list">'+q.answers.map((a,i)=>'<button data-telegram="'+i+'">'+a+'</button>').join('')+'</div><p id="telegram-note" role="status"></p>',
+    backMap+'<button id="telegram-next" class="button primary" disabled>'+(atlas.telegram?'登上列车':'下一封电报')+'</button>');
+  if (atlas.read) answerTelegram(q.correct);
+}
+function answerTelegram(index) {
+  const q=telegrams[atlas.telegram];
+  if(index!==q.correct) {
+    markWrong(q.word);
+    $('#telegram-note').textContent=q.hint;
+    return;
+  }
+  atlas.read=true;
+  document.querySelectorAll('[data-telegram]').forEach((button,i)=>{
+    button.disabled=true;
+    button.hidden=i!==index;
+  });
+  $('#telegram-note').textContent=q.solution;
+  $('#telegram-next').disabled=false;
+  $('#telegram-next').focus({preventScroll:true});
+}
+function visit(key) {
+  selectWorld(key);
+  if(key==='bridge') play();
+  if(key==='river') matchWords();
+  if(key==='tower') readTelegram();
+}
+function restart(key) {
+  finale.solved=false;
+  finale.order=[];
+  if(key==='bridge') {
+    Object.assign(demo,{index:0,correct:0,answered:false,route:null,pendingRoute:null});
+    atlas.endings.clear();
+    publishDemoProgress();
+  } else if(key==='tower') {
+    atlas.telegram=0;
+    atlas.read=false;
+  } else {
+    atlas.matched.clear();
+    atlas.selected=null;
+  }
+  visit(key);
 }
 function renderQuest() {
   $('#seal-fill').style.width = `${demo.correct / 3 * 100}%`;
   $('#seal-label').textContent = `修复 ${demo.correct} / 3`;
   $('#guardian-wrap').classList.toggle('cleared', demo.correct === 3);
   $('#guardian-wrap').classList.remove('hit');
-  if (demo.route) return renderComplete();
+  if (demo.route) return renderBranch();
   if (demo.correct === 3 && !demo.answered) return renderRoutes();
   const q = questions[demo.index];
   $('#quest-content').innerHTML = `<div class="quest-topline"><span>${heroes[heroId].name} · 语境试炼</span><span>0${demo.index + 1} / 03</span></div><p class="question" id="question-text">${q.sentence.replace('____', '<span class="blank">&nbsp;?&nbsp;</span>')}</p><div class="answers" role="group" aria-labelledby="question-text">${q.options.map((option, i) => `<button class="answer" data-answer="${i}" ${demo.answered ? 'disabled' : ''}><span class="answer-key">${String.fromCharCode(65+i)}</span><span>${option}</span></button>`).join('')}</div><div class="feedback" id="feedback" role="status" aria-live="polite">选择最符合句意的词，接回一段铁轨。</div><div class="quest-bottom"><small>体验关卡 · 不记录正式成绩</small><button class="button primary" id="next-question" ${demo.answered ? '' : 'disabled'}>${demo.index === 2 ? '选择路线' : '下一题'}${arrow}</button></div>`;
@@ -105,7 +346,7 @@ function answer(index) {
   const q = questions[demo.index];
   const button = document.querySelector(`[data-answer="${index}"]`);
   if (index !== q.correct) {
-    demo.wrong.add(demo.index);
+    markWrong(q.word);
     button.classList.add('wrong');
     button.disabled = true;
     $('#feedback').className = 'feedback error';
@@ -135,58 +376,158 @@ function renderRoutes() {
 function confirmRoute(id) {
   demo.pendingRoute = id;
   const route = routes[id];
-  $('#quest-content').innerHTML = `<div class="eyebrow">ROUTE PREVIEW</div><h2>${route.name}</h2><p class="story-text">${chapter(id)}</p><p class="story-text">要把它选为本次体验的下一条路线吗？</p><div class="quest-bottom"><button class="button secondary" id="back-routes">返回选择</button><button class="button primary" id="confirm-route">确认出发${arrow}</button></div>`;
+  $('#quest-content').innerHTML = `<div class="eyebrow">ROUTE PREVIEW</div><h2>${route.name}</h2><p class="story-text">${route.story}</p><p class="story-text">要把它选为本次体验的下一条路线吗？</p><div class="quest-bottom"><button class="button secondary" id="back-routes">返回选择</button><button class="button primary" id="confirm-route">确认出发${arrow}</button></div>`;
   focusQuestHeading();
 }
-function renderComplete() {
-  const route = routes[demo.route];
-  $('#quest-content').innerHTML = `<div class="eyebrow">A NEW CHAPTER AWAITS</div><h2>你的下一章：${route.name}</h2><p class="story-text">${chapter(demo.route)}</p><div class="result-words"><span>brave</span><span>discover</span><span>repair</span></div><p class="story-text">3 个词已完成练习${demo.wrong.size ? `，其中 ${demo.wrong.size} 个值得再巩固一下。` : '，这次全部一次答对。'}这只是旅程的开始。</p><div class="quest-bottom"><button class="button secondary" id="restart-demo">再体验一次</button><button class="button primary" data-close="quest-dialog">返回世界${arrow}</button></div>`;
-  $('#traveler-caption').textContent = `下一站：${route.name}`;
-  $('.waypoint-library .waypoint-label').innerHTML = `已解锁 · 图书馆 ${arrow}`;
+
+function branchTitle() {
+  return demo.route==='river'?'逆流的书页':'钟楼的回声';
+}
+function renderBranch() {
+  const key=demo.route;
+  if (atlas.endings.has(key)) return renderEnding();
+  const river=key==='river';
+  const task=river
+    ? '<p class="story-text" lang="en">The page is moving against the ____ of the river.</p><form class="spelling" id="page-form"><input aria-label="书页上的单词" placeholder="c _ r r _ n t" spellcheck="false" autocomplete="off" required><button class="button primary">还原书页</button></form>'
+    : '<p class="story-text" lang="en">The bell rang after the train left, but before the sun rose.</p><p>最先发生了什么？</p><div class="pick-list"><button data-event="sun">太阳升起</button><button data-event="train">列车离站</button><button data-event="bell">钟声响起</button></div>';
+  $('#quest-content').innerHTML='<div class="eyebrow">CHAPTER 02 / '+heroes[heroId].name+'</div><h2>'+branchTitle()+'</h2><p class="story-text">'+heroes[heroId][key]+'</p>'+task+'<div id="branch-feedback" class="feedback" role="status"></div><div class="quest-bottom"><button class="button secondary" id="choose-again">其他路线</button></div>';
+  if (river) $('#page-form').onsubmit=e=>{
+    e.preventDefault();
+    if(e.target.querySelector('input').value.trim().toLowerCase()==='current') resolveBranch();
+    else {markWrong('current');$('#branch-feedback').textContent='表示水流的词，首字母 c，一共 7 个字母。';}
+  };
+  focusQuestHeading();
+}
+function resolveBranch() {
+  atlas.endings.add(demo.route);
+  renderEnding();
+  syncRail();
+  focusQuestHeading();
+}
+function renderEnding() {
+  const river=demo.route==='river';
+  const ending=river?'水流恢复了方向，河底升起一座倒悬的书架。第一本书的作者栏，写着你的名字。':'你拨回时针，让列车先于钟声驶出。原来失踪的守钟人一直坐在最后一节车厢里。';
+  const next=unfinished();
+  const button=next?'<button class="button primary" data-brief="'+next+'">前往'+worlds[next].title+arrow+'</button>':finaleButton();
+  $('#quest-content').innerHTML='<div class="eyebrow">ENDING / '+atlas.endings.size+' OF 2</div><h2>'+branchTitle()+'</h2><p class="story-text">'+ending+'</p><p class="branch-status">支线完成 · 试玩累计 '+score()+' XP</p><div class="quest-bottom"><button class="button secondary" id="choose-again">'+(atlas.endings.size===2?'回看结局':'另一条支线')+'</button>'+button+'</div><button class="replay" data-replay="bridge">重玩红桥试炼</button>';
 }
 function play() {
-  closeDialog('info-dialog');
   renderQuest();
   openDialog('quest-dialog');
-  $('#quest-dialog').scrollTop = 0;
   syncRail();
+}
+function routeMenu() {
+  demo.pendingRoute=null;
+  renderRoutes();
+  focusQuestHeading();
+  syncRail();
+}
+const finale={order:[],solved:false};
+const fragments=['to the stars.','The last train','a letter','carries'];
+function finaleButton() {
+  return '<button class="button primary" data-action="finale">'+(finale.solved?'阅读通关信':'解锁终章')+arrow+'</button>';
+}
+function showFinale() {
+  if(unfinished()) return;
+  if(finale.solved) {
+    panel('EPILOGUE / '+score()+' XP','一封寄往明天的信',
+      '<p>致'+heroes[heroId].name+'：</p><p>你在红桥修好的那班车，载着潮汐密库里失而复得的名字，终于赶在日出前回到了天空。回信只有一句：</p><p lang="en">The last train carries a letter to the stars.</p><p>落款是你在'+(demo.route==='river'?'河谷捡到的书页':'钟楼听到的那个声音')+'。</p>',
+      records+'<a class="button primary" href="./dashboard.html">进入学习平台</a>');
+    return;
+  }
+  const phrase=finale.order.map(i=>fragments[i]).join(' ');
+  const buttons=fragments.map((text,i)=>'<button data-fragment="'+i+'" '+(finale.order.includes(i)?'disabled':'')+'>'+text+'</button>');
+  panel('FINAL QUEST / '+score()+' XP','重组最后一封信',
+    '<p>三个世界的信纸拼在一起，还差一句话。按顺序选出四个片段。</p><p id="letter" role="status">'+(phrase||'____')+'</p><div class="cards">'+buttons.join('')+'</div><p id="letter-note" role="status"></p>',
+    '<button class="button secondary" id="undo-letter" '+(!phrase?'disabled':'')+'>撤回</button><button class="button primary" id="send-letter" '+(finale.order.length<4?'disabled':'')+'>寄出</button>');
+}
+function start() {
+  if(!cleared(atlas.current)) return visit(atlas.current);
+  const next=unfinished();
+  if (next) return visit(next);
+  showFinale();
 }
 
 document.addEventListener('click', e => {
-  const button = e.target.closest('button,a');
-  if (!button) return;
-  if (!button.closest('dialog')) lastPageTrigger = button.closest('#mobile-menu') ? $('#menu-toggle') : button;
-  if (button.closest('#mobile-menu')) setMenu(false);
-  if (button.dataset.close) return closeDialog(button.dataset.close);
-  if (button.dataset.hero) return chooseHero(button.dataset.hero);
-  if (button.dataset.place) return showPlace(button.dataset.place);
-  if (button.dataset.feature) return scrollToFeature({practice:'features',progress:'growth',report:'teachers'}[button.dataset.feature]);
-  if (button.dataset.answer !== undefined) return answer(Number(button.dataset.answer));
-  if (button.dataset.route) return confirmRoute(button.dataset.route);
-  if (button.id === 'next-question' && demo.answered) {
-    if (demo.correct < 3) demo.index += 1;
-    demo.answered = false;
-    renderQuest();
-    $('#quest-dialog').scrollTop = 0;
-    const target = $('#quest-content button');
-    if (target) target.focus({preventScroll:true});
+  const button=e.target.closest('button,a');
+  if(!button || button.disabled) return;
+  const d=button.dataset;
+  if(!button.closest('dialog')) lastPageTrigger=button.closest('#mobile-menu')?$('#menu-toggle'):button;
+  if(button.closest('#mobile-menu')) setMenu(false);
+  if(d.close) return closeDialog(d.close);
+  if(d.destination) return selectWorld(d.destination);
+  if(d.hero) {
+    chooseHero(d.hero);
+    refresh();
+    if(button.closest('.role-picker')) {
+      $('#role-summary').textContent='当前主角：'+heroes[heroId].name;
+    }
+    return;
   }
-  if (button.id === 'back-routes') { demo.pendingRoute = null; renderRoutes(); focusQuestHeading(); }
-  if (button.id === 'confirm-route' && demo.pendingRoute) { demo.route = demo.pendingRoute; renderComplete(); focusQuestHeading(); publishDemoProgress(); }
-  if (button.id === 'restart-demo') {
-    Object.assign(demo, {index:0,correct:0,wrong:new Set(),answered:false,route:null,pendingRoute:null});
-    publishDemoProgress();
-    $('#scene-story').textContent = '找回三个词，修复三段铁轨。';
-    $('#traveler-caption').textContent = '下一站：红桥驿站';
-    $('.waypoint-library .waypoint-label').innerHTML = `回声图书馆 ${arrow}`;
-    $('#guardian-wrap').classList.remove('hit','cleared');
+  if(d.action==='start') return start();
+  if(d.action==='finale') return showFinale();
+  if(d.fragment!==undefined) {finale.order.push(Number(d.fragment));return showFinale();}
+  if(button.id==='undo-letter') {finale.order.pop();return showFinale();}
+  if(button.id==='send-letter') {
+    if(finale.order.join()!=='1,3,2,0') {
+      $('#letter-note').textContent='语序还不对。先找主语和动作，再看信要送往哪里。';
+      return;
+    }
+    finale.solved=true;
+    refresh();
+    return showFinale();
+  }
+  if(d.action==='bridge') {
+    selectWorld('bridge');
+    if(demo.route && atlas.endings.has(demo.route)) {
+      openDialog('quest-dialog');
+      return routeMenu();
+    }
+    return play();
+  }
+  if(d.action==='roles') return showRoles();
+  if(d.action==='world') return showWorld();
+  if(d.action==='brief') return brief(atlas.current);
+  if(d.action==='library') return library();
+  if(d.action==='review') return review();
+  if(d.action==='journal') return journal();
+  if(d.brief) return brief(d.brief);
+  if(d.open) return visit(d.open);
+  if(d.replay) return restart(d.replay);
+  if(d.card!==undefined) {atlas.archiveIndex=Number(d.card);return library();}
+  if(d.feature==='rail') return scrollToFeature('experience');
+  if(d.word) {
+    atlas.selected=d.word;
+    document.querySelectorAll('[data-word]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    $('#match-note').textContent='为 '+d.word+' 选择释义。';
+    return;
+  }
+  if(d.meaning) return matchMeaning(d.meaning);
+  if(d.telegram!==undefined) return answerTelegram(Number(d.telegram));
+  if(button.id==='telegram-next' && atlas.read) {
+    atlas.read=false;
+    atlas.telegram++;
+    refresh();
+    return readTelegram();
+  }
+  if(d.answer!==undefined) return answer(Number(d.answer));
+  if(d.route) {confirmRoute(d.route);syncRail();return;}
+  if(button.id==='next-question' && demo.answered) {
+    if(demo.correct<3) demo.index++;
+    demo.answered=false;
     renderQuest();
-    $('#quest-dialog').scrollTop = 0;
+    $('#quest-dialog').scrollTop=0;
     $('#quest-content button').focus({preventScroll:true});
   }
-  const action = button.dataset.action;
-  if (action === 'play') play();
-  if (action === 'world') showWorld();
+  if(button.id==='back-routes' || button.id==='choose-again') return routeMenu();
+  if(button.id==='confirm-route' && demo.pendingRoute) {
+    demo.route=demo.pendingRoute;
+    demo.pendingRoute=null;
+    renderBranch();
+    publishDemoProgress();
+  }
+  if(d.event==='train') resolveBranch();
+  else if(d.event) $('#branch-feedback').textContent='钟声在列车离开之后响起。再看一遍 after。';
 });
 function setMenu(open) {
   $('#mobile-menu').hidden = !open;
@@ -250,14 +591,10 @@ $('#motion-toggle').addEventListener('click', () => {
 });
 reducedMotion.addEventListener('change', e => setMotion(e.matches));
 setMotion(motionPaused);
-const hour = new Date().getHours();
-document.body.classList.toggle('dusk', hour >= 16 && hour < 19);
-const theme = preference('vq_theme');
-setTheme(theme ? theme === 'dark' : hour < 6 || hour >= 19);
+setTheme(preference('vq_theme') !== 'light');
 const font = preference('vq_font_size');
 setFont(sizes.includes(font) ? font : 'comfortable');
 const hero = $('.hero');
-new ResizeObserver(entries => { hero.style.setProperty('--world-h', `${entries[0].contentRect.height}px`); }).observe(hero);
 hero.addEventListener('pointermove', e => {
   if (motionPaused || reducedMotion.matches || e.pointerType !== 'mouse') return;
   const r = hero.getBoundingClientRect();
@@ -296,7 +633,7 @@ function syncRail() {
   if (playing) loadRail();
   const host = inScene ? $('#rail-slot') : stage;
   if (model.parentNode !== host) host.prepend(model);
-  $('.battle-scene').classList.toggle('show-rail',inScene);
+
   $('#track-count').textContent = '已修复 ' + count + ' / 3';
   document.querySelectorAll('.track-count i').forEach((bar, i) => bar.classList.toggle('built', i<count));
   const route = demo.route ? routes[demo.route].name : null;
@@ -307,14 +644,25 @@ function syncRail() {
     : '暴雨冲断了山谷的铁路。帮守桥者找回三个词，把三段铁轨拼回去。';
   $('#rail-story').textContent = status;
   $('#scene-story').textContent = count ? status : '找回三个词，修复三段铁轨。';
-  $('#rail-play').firstChild.textContent = route ? '查看结局' : count ? '继续冒险' : '进入试炼';
+  refresh();
+  const branch = playing && demo.route && !$('#quest-content [data-route]') && !demo.pendingRoute;
+  const art=$('.battle-art');
+  const src=branch ? imageURL(demo.route) : 'assets/redbridge/battle-scene.webp';
+  if(art.getAttribute('src')!==src) art.src=src;
+  art.alt=branch ? branchTitle() : '红桥前的石书守桥者';
+  $('.battle-scene').classList.toggle('show-rail',inScene && !branch);
+  $('.battle-location span').textContent=branch?'02 / 支线故事':'01 / 红桥驿站';
+  $('#quest-title').textContent=branch?branchTitle():'守桥者的试炼';
+  $('#seal-label').textContent=branch?'支线结局 '+atlas.endings.size+' / 2':'修复 '+count+' / 3';
+  $('#seal-fill').style.width=(branch ? atlas.endings.size/2 : count/3)*100+'%';
+  if (branch) $('#scene-story').textContent=heroes[heroId].name+' · '+routes[demo.route].name;
   model.setAttribute('aria-label',status);
   railway?.update(count,demo.pendingRoute || demo.route);
 }
 document.addEventListener('vocaquest:demo-progress',syncRail);
 $('#quest-dialog').addEventListener('close',() => { demo.pendingRoute = null; syncRail(); });
 document.addEventListener('click',e => {
-  if (e.target.closest('[data-route],#back-routes')) syncRail();
+
   if (!e.target.closest('.header')) setMenu(false);
 });
 function showChapters() {
@@ -335,50 +683,91 @@ function openSection() {
 openSection();
 window.addEventListener('hashchange',openSection);
 
-// Pin waterfall streaks, reflected highlights and lights to the panorama's image coordinates.
-const weather = $('.weather');
-const ctx = weather.getContext('2d');
-let timer = 0, visible = false, tick = 0;
+
+const screens={
+  route:{
+    title:'学生端 · 今日学习路线',alt:'今日学习路线和四个学习工具',
+    description:'系统会根据词汇、填空和错词记录建议下一步。图里还有 3 个薄弱词，所以今天先复习，再开新关。',
+    link:'#features',action:'试试分层练习'
+  },
+  rewards:{
+    title:'学生端 · 宠物与成就',alt:'宠物等级、喂养币、称号和成就徽章',
+    description:'每完成 5 关句子填空，就能获得一只宠物。用答题赚到的喂养币给它升级，或在这里换上新称号、查看满分与连击徽章。',
+    link:'#growth',action:'查看角色和成就'
+  },
+  report:{
+    title:'教师端 · 班级周报',alt:'班级周报中的完成率、共同难词和复教建议',
+    description:'周报把词汇和填空放在一起。示例里，远航班的完成率是 60%，有 12 名学生在 discover 上遇到困难。老师可以据此安排补练和课堂复习。',
+    link:'#teachers',action:'切换班级看报告'
+  }
+};
+const screenshot=$('#screen-expand img');
+document.querySelectorAll('[data-screen]').forEach(tab=>tab.addEventListener('click',()=>{
+  const key=tab.dataset.screen;
+  const entry=screens[key];
+  document.querySelectorAll('[data-screen]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===tab)));
+  screenshot.src='assets/redbridge/screen-'+key+'.png';
+  screenshot.alt=entry.alt;
+  $('#screen-copy').textContent=entry.description;
+  $('#shot-caption').textContent=entry.title;
+  $('.inside-link').href=entry.link;
+  $('.inside-link').firstChild.textContent=entry.action+' ';
+  label($('#screen-expand'),'放大查看'+entry.title);
+}));
+const scrollBox=$('.lightbox-scroll');
+function screenZoom(full) {
+  scrollBox.classList.toggle('zoomed',full);
+  scrollBox.scrollTo(0,0);
+  $('#screen-zoom').setAttribute('aria-pressed',String(full));
+  label($('#screen-zoom'),full?'适应窗口':'查看原始尺寸');
+}
+$('#screen-expand').addEventListener('click',()=>{
+  $('#large-title').textContent=$('#shot-caption').textContent+' · 示例数据';
+  const full=screenshot.cloneNode();
+  full.loading='eager';
+  scrollBox.replaceChildren(full);
+  openDialog('screen-dialog');
+  screenZoom(false);
+});
+$('#screen-zoom').addEventListener('click',()=>screenZoom(!scrollBox.classList.contains('zoomed')));
+selectWorld('bridge');
+// Keep the map legible while the landscape moves beneath its controls.
+const weather=$('.weather');
+const ctx=weather.getContext('2d');
+let timer,visible=false,tick=0;
 function paintSky() {
   clearTimeout(timer);
-  const night = document.body.classList.contains('night');
-  const w = weather.clientWidth, h = weather.clientHeight;
-  if (weather.width !== w || weather.height !== h) {
-    weather.width = w;
-    weather.height = h;
+  if(!visible || document.hidden || $('dialog[open]')) return;
+  const w=weather.clientWidth, h=weather.clientHeight;
+  if(weather.width!==w || weather.height!==h) {
+    weather.width=w;
+    weather.height=h;
   }
-  const scale = Math.max(w/1672,h/941);
   ctx.clearRect(0,0,w,h);
-  ctx.setTransform(scale,0,0,scale,(w-1672*scale)/2,(h-941*scale)/2);
-  for (let i=0; i<95; i++) {
-    const s = (i * 17.37 + tick * 9) % 185;
-    ctx.fillStyle = 'rgba(224,251,255,' + (0.24*Math.sin(Math.PI*s/185)) + ')';
-    ctx.fillRect(1519+(i*43)%47-s*.12,491+s,1+(i%3),6+(i%17));
-    ctx.fillStyle = 'rgba(255,251,211,' + (.3 + .29*Math.sin(i*9+tick/5)) + ')';
-    ctx.fillRect(1020+i*61%199,861+i*33%77,2+i%10,2);
-    if (night) {
-      ctx.fillRect((i*73)%1150,12+i*151%310,2.5,2.5);
-      ctx.fillStyle = 'rgba(255,227,142,.95)';
-      if (i<8) ctx.fillRect(1352+i*8,207,3,8);
-      if (i<6) ctx.fillRect(1243+i*9,536,3,6);
+  const snow=atlas.current==='tower';
+  const light=atlas.current==='bridge'?'#ffe28e':snow?'#fff':'#68f3ff';
+  for(let i=1;i<=80;i++) {
+    const x=(w*(i*37%101)/101+Math.sin(tick*.012+i)*11);
+    const y=(h*(i*73%89)/89+(snow?1:-1)*tick*(.16+i%4*.09)+h*500)%h;
+    const size=1+i%3;
+    ctx.globalAlpha=.4+.38*Math.cos(i*5+tick*.057);
+    ctx.fillStyle=light;
+    ctx.fillRect(x,y,size,size);
+    if(i%7===0) {
+      ctx.fillRect(x-3,y+1,8,1);
+      ctx.fillRect(x+1,y-3,1,8);
     }
   }
-  for (let i=0;i<10;i++) {
-    const s = (tick*.012+i/10)%1;
-    ctx.fillStyle = 'rgba(255,255,255,' + (.46*(1-s)) + ')';
-    ctx.beginPath();
-    ctx.arc(990+72*s+6*Math.cos(i+tick*.04),599-56*s,5+15*s,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.resetTransform();
-  if (visible && !document.hidden && !motionPaused && !$('dialog[open]')) {
+  if(!motionPaused) {
     tick++;
-    timer = setTimeout(paintSky, 65);
+    timer=setTimeout(paintSky,55);
   }
 }
-if (ctx) {
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; paintSky(); }).observe(hero);
+if(ctx) {
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;paintSky();}).observe(hero);
   new ResizeObserver(paintSky).observe(weather);
-  new MutationObserver(paintSky).observe(document.body,{attributes:true,attributeFilter:['class','style']});
+  const observer=new MutationObserver(paintSky);
+  observer.observe(document.body,{attributes:true,attributeFilter:['class','style']});
+  observer.observe(hero,{attributes:true,attributeFilter:['data-scene']});
   document.addEventListener('visibilitychange',paintSky);
 }
