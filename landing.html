@@ -1,173 +1,183 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="VocaQuest 将教师词包转化为自适应、故事化的英语学习冒险。">
-    <title>VocaQuest · 每个词包都是一整个世界</title>
-    <link rel="preload" as="image" href="./assets/landing/vocaquest-world.jpg">
-    <link rel="preload" as="image" href="./assets/landing/map-observatory.jpg">
-    <link rel="stylesheet" href="./theme.css">
-    <link rel="stylesheet" href="./landing.css">
-    <script src="./theme.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="VocaQuest 自适应英语词汇学习平台。练习单词和句子填空，在故事地图中前进。教师可分配词包、查看班级进度与错词报告。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>VocaQuest · 自适应英语词汇学习与故事冒险</title>
+  <link rel="icon" href="assets/redbridge/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/redbridge/valley.webp" as="image">
+  <link rel="stylesheet" href="landing.css?v=redbridge1">
+  <link rel="stylesheet" href="assets/redbridge/features.css">
+  <script src="landing.js?v=redbridge1" defer></script>
+  <script src="assets/redbridge/features.js" defer></script>
 </head>
-<body>
-    <div class="page-progress" aria-hidden="true"><i></i></div>
-
-    <nav class="site-nav" aria-label="主导航">
-        <a class="brand" href="#top" aria-label="VocaQuest 首页">
-            <span class="vq-brand-mark" aria-hidden="true"><i>V</i><i>Q</i></span>
-            <span class="vq-brand-word">VOCAQUEST</span>
-        </a>
-        <div class="nav-actions">
-            <div class="landing-controls" data-vq-controls aria-label="显示设置"></div>
-            <a class="nav-enter" href="./dashboard.html">进入平台</a>
-            <button class="menu-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false"><span></span><span></span></button>
-        </div>
-        <div class="nav-links" aria-hidden="true">
-            <div class="nav-link-list">
-                <a href="#experience"><small>01</small><span>故事世界</span></a>
-                <a href="#map"><small>02</small><span>学习地图</span></a>
-                <a href="#characters"><small>03</small><span>主角系统</span></a>
-                <a href="#features"><small>04</small><span>学习能力</span></a>
-                <a href="#teacher"><small>05</small><span>教师后台</span></a>
-            </div>
-            <div class="nav-footer"><span>STORY-DRIVEN ENGLISH LEARNING</span><a href="./dashboard.html">START YOUR QUEST →</a></div>
-        </div>
+<body id="top">
+  <a class="skip" href="#main">跳到内容</a>
+  <header class="header">
+    <a class="wordmark" href="#main" aria-label="VocaQuest 首页">VOCAQUEST<span class="brand-spark" aria-hidden="true"></span></a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="#experience">红桥试炼</a>
+      <a href="#features">分层练习</a><a href="#growth">故事地图</a>
+      <a href="#teachers">教师空间</a>
     </nav>
-
-    <main id="top">
-        <section class="hero" aria-labelledby="hero-title">
-            <div class="hero-media" aria-hidden="true"><img src="./assets/landing/vocaquest-world.jpg" alt=""></div>
-            <div class="hero-frame" aria-hidden="true"></div>
-            <div class="hero-content">
-                <p class="hero-kicker"><span>VQ / 2026</span><span>ADAPTIVE RPG LEARNING</span></p>
-                <h1 id="hero-title">VOCAQUEST</h1>
-                <div class="hero-bottom">
-                    <p class="hero-statement">每个词包<br>都是一整个世界</p>
-                    <div class="hero-intro">
-                        <p>教师上传内容，学生进入故事。词汇、语境、选择与成长记录在同一条冒险路线里发生。</p>
-                        <a class="round-link" href="./dashboard.html"><span>ENTER<br>WORLD</span><i aria-hidden="true">→</i></a>
-                    </div>
-                </div>
-            </div>
-            <div class="hero-coordinate" aria-hidden="true"><span>31.2304 N</span><i></i><span>121.4737 E</span></div>
-            <a class="hero-scroll" href="#experience"><span>SCROLL</span><i></i></a>
-        </section>
-
-        <section class="manifesto" id="experience">
-            <div class="ticker" aria-hidden="true"><div>ONE PACK · ONE WORLD · MANY PATHS · ONE PACK · ONE WORLD · MANY PATHS ·</div></div>
-            <div class="manifesto-inner reveal">
-                <p class="section-no">01 / THE IDEA</p>
-                <h2>练习不该只是一张表。<br><em>它应该带学生去一个地方。</em></h2>
-                <div class="manifesto-foot">
-                    <p>VocaQuest 把老师的词包拆成合理章节，并把每一章放进连续剧情。学生看见的是选择、探索与结果；教师掌握的是难度、进度和真实学习数据。</p>
-                    <div class="manifesto-stats">
-                        <div><strong data-count="10">0</strong><span>每关最多词数</span></div>
-                        <div><strong data-count="3">0</strong><span>自适应难度</span></div>
-                        <div><strong data-count="1">0</strong><span>词包一次生成</span></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="map-story" id="map">
-            <div class="map-sticky">
-                <div class="map-scenes" aria-hidden="true">
-                    <img class="map-image is-active" data-stage="0" src="./assets/landing/map-observatory.jpg" alt="">
-                    <img class="map-image" data-stage="1" data-src="./assets/landing/map-dictionary-city.jpg" alt="">
-                    <img class="map-image" data-stage="2" data-src="./assets/landing/map-storm-bridge.jpg" alt="">
-                </div>
-                <div class="map-vignette" aria-hidden="true"></div>
-                <div class="map-topline"><span>02 / LEARNING MAP</span><span id="map-progress-label">CHAPTER 01</span></div>
-                <div class="map-story-copy">
-                    <p id="world-name">起点 · 星辰观测台</p>
-                    <h2 id="quest-title">先看见完整世界，<br>再走出自己的路线</h2>
-                    <p id="quest-copy">地图从第一天就完整展开。学生知道终点在哪里，也能看见每次练习让自己前进了多少。</p>
-                    <div class="world-tabs" aria-label="地图章节预览">
-                        <button class="world-tab is-active" type="button" data-stage="0"><span>01</span><strong>观测台</strong></button>
-                        <button class="world-tab" type="button" data-stage="1"><span>02</span><strong>字典城</strong></button>
-                        <button class="world-tab" type="button" data-stage="2"><span>03</span><strong>风暴桥</strong></button>
-                    </div>
-                </div>
-                <div class="map-scroll-cue" aria-hidden="true"><span>SCROLL TO MOVE</span><i></i></div>
-            </div>
-        </section>
-
-        <section class="characters" id="characters">
-            <div class="characters-head reveal">
-                <p class="section-no">03 / CHOOSE YOUR HERO</p>
-                <h2>同一个世界，<br>三种看待冒险的方式。</h2>
-            </div>
-            <div class="character-stage">
-                <div class="character-copy">
-                    <span id="character-number">ARCHETYPE 01</span>
-                    <h3 id="character-name">星图师</h3>
-                    <p id="character-description">观察词义之间的轨道，用规律与推理发现隐藏路线。</p>
-                    <div class="character-trait"><span>核心能力</span><strong id="character-trait">语义观察 · 路线推演</strong></div>
-                    <div class="character-tabs" aria-label="主角职业选择预览">
-                        <button class="character-tab is-active" type="button" data-hero="0"><small>01</small><span>星图师</span></button>
-                        <button class="character-tab" type="button" data-hero="1"><small>02</small><span>符文学者</span></button>
-                        <button class="character-tab" type="button" data-hero="2"><small>03</small><span>记忆游侠</span></button>
-                    </div>
-                </div>
-                <div class="character-portrait" role="img" aria-label="星图师角色立绘"><span>STAR NAVIGATOR</span></div>
-            </div>
-        </section>
-
-        <section class="features" id="features">
-            <div class="features-intro reveal">
-                <p class="section-no">04 / THE SYSTEM</p>
-                <h2>学生体验冒险。<br>系统理解学习。</h2>
-            </div>
-            <div class="feature-row reveal">
-                <span>01</span><h3>自适应学生水平</h3><p>系统根据历史正确率、完成速度和薄弱词，让基础、标准与进阶内容跟着学生变化。</p><i>ADAPT</i>
-            </div>
-            <div class="feature-row reveal">
-                <span>02</span><h3>故事化 RPG 学习地图</h3><p>词汇与句子填空共享同一个世界、剧情路线、XP 和长期成长记录。</p><i>EXPLORE</i>
-            </div>
-            <div class="feature-row reveal">
-                <span>03</span><h3>可导出的学习报告</h3><p>班级周报、共同难词、个人档案和学期对比直接回答教师真正关心的问题。</p><i>INSIGHT</i>
-            </div>
-            <div class="feature-row reveal">
-                <span>04</span><h3>成就、XP 与排行榜</h3><p>首领战、班级挑战和成就把长期练习变成学生能看见、愿意继续的成长。</p><i>GROW</i>
-            </div>
-        </section>
-
-        <section class="teacher" id="teacher">
-            <div class="teacher-copy reveal">
-                <p class="section-no">05 / FOR TEACHERS</p>
-                <h2>一眼看见<br>班级真正发生了什么。</h2>
-                <p>不是更多图表，而是更明确的答案：谁没有完成、哪些词全班都难、本周是否提高、词包是否过难，以及哪些内容需要重新进入课堂。</p>
-                <a class="line-link" href="./dashboard.html">打开教师后台 <span>→</span></a>
-            </div>
-            <div class="report-stage reveal" aria-label="教师报告功能预览">
-                <div class="report-head"><span>VOCABULARY HEALTH</span><strong>WEEK 08</strong></div>
-                <div class="mastery"><span>全年级掌握率</span><strong><b data-count="78">0</b>%</strong></div>
-                <div class="report-chart">
-                    <div><span>7A</span><i style="--value:82%"></i><b>82</b></div>
-                    <div><span>7B</span><i style="--value:64%"></i><b>64</b></div>
-                    <div><span>7C</span><i style="--value:88%"></i><b>88</b></div>
-                    <div><span>7D</span><i style="--value:76%"></i><b>76</b></div>
-                </div>
-                <div class="report-answer"><span>需要优先关注</span><strong>7B 班 · 6 名学生持续未完成</strong></div>
-                <div class="report-answer"><span>建议重新教学</span><strong>resilient · interpret · preserve</strong></div>
-                <div class="report-footer"><span>PDF READY</span><span>TOP 20 WRONG WORDS</span><span>STUDENT ARCHIVES</span></div>
-            </div>
-        </section>
-
-        <section class="final-cta">
-            <img src="./assets/landing/vocaquest-world.jpg" alt="VocaQuest 冒险世界">
-            <div class="final-shade" aria-hidden="true"></div>
-            <div class="final-content reveal">
-                <p>THE NEXT CHAPTER IS READY</p>
-                <h2>让下一份词包，<br>从一场冒险开始。</h2>
-                <a class="round-link is-light" href="./dashboard.html"><span>START<br>QUEST</span><i aria-hidden="true">→</i></a>
-            </div>
-        </section>
-    </main>
-
-    <footer><strong>VOCAQUEST</strong><span>Story-driven adaptive English learning</span><span>Designed by Marc</span></footer>
-    <script src="./landing.js"></script>
+    <div class="header-tools">
+      <button class="icon-button" id="motion-toggle" title="暂停场景动态" aria-label="暂停场景动态" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+      <button class="icon-button" id="theme-toggle" title="切换夜晚模式" aria-label="切换夜晚模式" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4 8 8 0 1 0 20 14Z"/></svg></button>
+      <button class="font-button" id="font-toggle" title="切换大字号" aria-label="切换大字号" aria-pressed="false">Aa</button>
+      <a class="login" href="./dashboard.html">登录 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+      <button class="icon-button menu-button" id="menu-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="移动导航" hidden>
+      <a href="#experience">红桥试炼</a><a href="#features">分层练习</a><a href="#growth">故事地图</a><a href="#teachers">教师空间</a><a href="./dashboard.html">登录或注册</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="world" id="world">
+        <img class="landscape" src="assets/redbridge/valley.webp" alt="一位小小的冒险者站在山谷小径上，远方的红桥通往瀑布旁的图书城。" width="1672" height="941" fetchpriority="high">
+        <div class="night-wash" aria-hidden="true"></div>
+        <canvas class="weather" aria-hidden="true"></canvas>
+        <div class="wind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="waypoint waypoint-bridge" data-place="bridge" aria-label="探索红桥驿站"><span class="waypoint-dot"></span><span class="waypoint-label">红桥驿站 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></button>
+        <button class="waypoint waypoint-library" data-place="library" aria-label="探索回声图书馆"><span class="waypoint-dot"></span><span class="waypoint-label">回声图书馆 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></button>
+        <button class="traveler-note" data-action="play"><span class="note-line"></span><span id="traveler-caption">下一站：红桥驿站</span></button>
+      </div>
+      <div class="hero-copy">
+        <h1 id="hero-title">VOCAQUEST</h1>
+        <h2>把单词，学成一场冒险。</h2>
+        <p><span class="phrase">自适应英语词汇学习</span> <span class="separator">·</span> <span class="phrase">句子填空</span> <span class="separator">·</span> <span class="phrase">故事地图</span></p>
+        <div class="hero-actions">
+          <button class="button primary" data-action="play">开启冒险 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+          <a class="play-link" href="#teachers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14c4-2 7-2 10 0 3-2 6-2 10 0V5c-3-1-6-2-10 1Zm0 0v13"/></svg>教师空间</a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#learning" aria-label="向下了解学习方式"><span>向下探索</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-6-6 6 6 6-6"/></svg></a>
+      <span class="scene-credit">THE VALLEY OF WORDS / 01</span>
+    </section>
+    <section class="learning" id="learning" aria-labelledby="learning-title">
+      <div class="learning-intro"><h2 id="learning-title">冒险有故事，学习有方向。</h2><p>从记住一个词，到在句子中真正用出来。</p></div>
+      <div class="learning-links">
+        <button data-feature="practice"><span class="index">01</span><span>适合你的练习</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 7 7-7 7"/></svg></button>
+        <button data-feature="progress"><span class="index">02</span><span>看得见的进步</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 7 7-7 7"/></svg></button>
+        <button data-feature="report"><span class="index">03</span><span>教师学习报告</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 7 7-7 7"/></svg></button>
+      </div>
+    </section>
+    <section class="rail" id="experience" aria-labelledby="rail-title">
+      <div class="rail-intro">
+        <div>
+          <span class="section-number">序章 / 红桥驿站</span>
+          <h2 id="rail-title">下一班列车，等你发车。</h2>
+          <p id="rail-story" role="status">暴雨冲断了山谷的铁路。帮守桥者找回三个词，把三段铁轨拼回去。</p>
+        </div>
+        <button class="button primary" data-action="play" id="rail-play">进入试炼<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="rail-stage" id="rail-stage">
+        <div id="rail-model" role="img" aria-label="红桥山谷，列车在断桥前等待"></div>
+        <div class="rail-hud">
+          <button data-action="world">山谷地图 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3V5Zm7-3v17m6-14v17"/></svg></button>
+          <button id="rail-motion" title="暂停场景动态" aria-label="暂停场景动态"></button>
+        </div>
+        <div class="track-count"><span id="track-count">已修复 0 / 3</span><i></i><i></i><i></i></div>
+      </div>
+    </section>
+    <section class="feature-section adaptive-section" id="features" aria-labelledby="adaptive-title">
+      <div class="section-copy">
+        <span class="section-number">01 / 学习，不必千人一面</span>
+        <h2 id="adaptive-title">同一个词包，<br>找到适合你的起点。</h2>
+        <p class="section-lead">VocaQuest 把词汇闯关与句子填空结合起来。根据已有学习记录和答题表现，匹配基础、标准或进阶练习，让练习有依据，进步有方向。</p>
+        <ul class="feature-points">
+          <li><strong>从词义到语境</strong><span>认识词义，练习听音与拼写，再在句子中辨别用法。</span></li>
+          <li><strong>练习层级可以变化</strong><span>结合练习正确率与学习进度，调整题目层级和辅助信息。</span></li>
+          <li><strong>错词不是终点</strong><span>薄弱词进入复习，让下一次练习更有针对性。</span></li>
+        </ul>
+        <p class="scope-note">学习层级用于练习推荐，不等同于标准化英语能力测评。</p>
+      </div>
+      <div class="practice-preview" aria-label="分层练习交互示例">
+        <div class="preview-top"><span>一个词，三种练习支持</span><small>交互示例</small></div>
+        <div class="level-tabs" role="tablist" aria-label="练习层级">
+          <button id="level-foundation" role="tab" aria-selected="true" aria-controls="sample-panel" data-level="foundation">基础巩固</button>
+          <button id="level-standard" role="tab" aria-selected="false" aria-controls="sample-panel" tabindex="-1" data-level="standard">稳步进阶</button>
+          <button id="level-advanced" role="tab" aria-selected="false" aria-controls="sample-panel" tabindex="-1" data-level="advanced">高阶挑战</button>
+        </div>
+        <div id="sample-panel" role="tabpanel" aria-labelledby="level-foundation">
+          <div class="sample-meta"><span>语境练习</span><span id="level-description">3 个选项 · 分步提示</span></div>
+          <p class="sample-question">They followed the river to <span class="sample-blank">?</span> the lost library.</p>
+          <div class="sample-options" id="sample-options" role="group" aria-label="分层练习答案"></div>
+          <p class="sample-feedback" id="sample-feedback" role="status">先读句子，再选择最符合语境的词。</p>
+          <div class="sample-actions"><button id="sample-hint" disabled>查看提示</button><button id="sample-reset">重新作答<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 9M3 4v6h6"/></svg></button></div>
+        </div>
+        <p class="sample-footnote">手动切换仅用于展示练习差异，不会评定或改变你的真实学习层级。</p>
+      </div>
+    </section>
+    <section class="growth-section" id="growth" aria-labelledby="growth-title">
+      <div class="growth-heading"><div><span class="section-number">02 / 让每一步都有回响</span><h2 id="growth-title">学过的词，<br>成为走过的路。</h2></div><p class="section-lead">词包拆成章节。选好主角，在地图上完成听音、拼写或词义练习。过关后，下一段剧情由你决定。</p></div>
+      <div id="characters" class="roles">
+        <div role="group" aria-label="选择试玩主角">
+          <button data-hero="star" aria-pressed="true">星图师</button>
+          <button data-hero="rune" aria-pressed="false">符文学者</button>
+          <button data-hero="memory" aria-pressed="false">记忆游侠</button>
+        </div>
+        <p id="hero-clue" role="status"></p>
+      </div>
+      <div class="growth-demo">
+        <figure><img src="assets/redbridge/battle-scene.webp" alt="石书守桥者与远处的红桥，构成词包冒险的一站。" width="1086" height="1448" loading="lazy"><figcaption>红桥驿站 / 本次体验的第一站</figcaption></figure>
+        <div class="growth-progress">
+          <div class="preview-top"><span>你的体验旅程</span><small>当前页面进度</small></div>
+          <div class="growth-count"><strong id="growth-count">0</strong><span>/ 3 个词完成练习</span></div>
+          <div class="growth-words" aria-label="体验词语进度"><span data-progress-word="1">brave</span><span data-progress-word="2">discover</span><span data-progress-word="3">repair</span></div>
+          <div class="chapter-rail" aria-label="冒险路线示意"><span class="chapter-stop active"><i></i>红桥试炼</span><span class="chapter-stop" id="growth-unlock"><i></i>选择支线</span><span class="chapter-stop" id="growth-next"><i></i>下一章</span></div>
+          <p class="growth-status" id="growth-status" role="status">从三个词开始，让通往图书馆的红桥苏醒。</p>
+          <div class="demo-achievement" id="demo-achievement"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 4 8 9 1-6.5 6.5L24 28l-8-4.5L8 28l1.5-9.5L3 12l9-1Z"/></svg><div><strong id="achievement-title">第一段旅程</strong><span id="achievement-detail">完成体验后点亮这枚纪念章</span></div></div>
+          <button class="button primary" data-action="play" id="growth-play">走出第一步<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="growth-benefits"><div><span>故事地图</span><p>章节跟随词包展开，剧情选择带来不同路线。</p></div><div><span>成就与称号</span><p>通关、全对、连击等学习表现，可以解锁对应奖励。</p></div><div><span>记录与复习</span><p>保留学习进度与薄弱词，让下一次出发有迹可循。</p></div></div>
+    </section>
+    <section class="feature-section teacher-section" id="teachers" aria-labelledby="teacher-title">
+      <div class="section-copy"><span class="section-number">03 / 把进步带回课堂</span><h2 id="teacher-title">学生去探索，<br>老师看见学习。</h2><p class="section-lead">不只看学生玩到了哪一关。把词汇闯关与句子填空的记录放在一起，了解谁需要跟进、哪些词值得重讲，以及练习表现如何变化。</p>
+        <ol class="teacher-workflow"><li><span>1</span><div><strong>建立班级，分配词包</strong><p>把课堂正在学的词，变成学生的学习任务。</p></div></li><li><span>2</span><div><strong>按班级和时间查看记录</strong><p>聚焦任务完成、学生表现和共同难点。</p></div></li><li><span>3</span><div><strong>调取报告，安排下一步教学</strong><p>班级周报、学期对比、难度分布、高频错词 Top 20 与个人学习档案。</p></div></li></ol>
+        <p class="scope-note">已有报告按数据与筛选条件复用。</p>
+        <div class="pack-tool">
+          <label for="pack-size">词包分章示例 <output id="pack-count" for="pack-size"></output></label>
+          <input type="range" id="pack-size" min="12" max="240" value="48" step="6">
+          <p id="pack-result"></p>
+        </div>
+        <a class="button primary" href="./dashboard.html">进入教师后台 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+      </div>
+      <div class="report-preview" aria-label="教学报告交互示例">
+        <div class="preview-top"><span class="wordmark">VOCAQUEST</span><small>示例数据 · 非真实学生</small></div>
+        <div class="report-preview-title"><h3>课堂下一步，先看这里。</h3><label for="sample-class">查看范围<select id="sample-class" aria-label="查看范围"><option value="all">全部示例班级</option><option value="a">示例 A 班</option><option value="b">示例 B 班</option></select></label></div>
+        <div class="report-tabs" role="tablist" aria-label="报告视角"><button id="report-completion" role="tab" aria-selected="true" aria-controls="report-sample-panel" data-report-view="completion">谁需要跟进</button><button id="report-errors" role="tab" aria-selected="false" aria-controls="report-sample-panel" tabindex="-1" data-report-view="errors">哪些词要重讲</button><button id="report-change" role="tab" aria-selected="false" aria-controls="report-sample-panel" tabindex="-1" data-report-view="change">本周有进步吗</button></div>
+        <div id="report-sample-panel" role="tabpanel" aria-labelledby="report-completion"></div>
+        <p class="sample-footnote">这里演示报告的阅读方式；未接入真实班级，也不会生成正式报告。</p>
+      </div>
+    </section>
+    <section class="faq-section" aria-labelledby="faq-title"><div><span class="section-number">出发之前</span><h2 id="faq-title">你可能还想知道。</h2></div><div class="faq-list">
+      <details><summary>这是一款游戏，还是学习工具？<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>VocaQuest 是英语学习系统。词汇、拼写、听音与语境练习构成学习内容；地图、故事、称号和成就，为完成练习提供反馈与期待。</p></details>
+      <details><summary>老师可以使用自己的词包吗？<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>可以。老师上传词包并分配给班级，系统围绕词包组织学习关卡与故事。词汇闯关和句子填空可以使用同一份词汇内容。</p></details>
+      <details><summary>每次练习都需要重新生成内容吗？<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>不需要。已经准备好的词包故事与题目会重复使用；日常学生练习不需要为每次作答重新生成故事。教学报告也会复用相同数据下的已有结果。</p></details>
+      <details><summary>官网体验会影响正式学习记录吗？<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>不会。官网题目和班级报告是独立示例，刷新后试玩进度会重置。登录平台后再开始正式的学习任务。</p></details>
+    </div></section>
+    <section class="closing-section"><h2>下一段旅程，<br>从学会一个词开始。</h2><a class="button primary" href="./dashboard.html">进入学习平台 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="#teachers">我是老师，先看看教学功能</a></section>
+  </main>
+  <footer><a class="wordmark" href="#main">VOCAQUEST</a><span>英语词汇学习平台 · Designed by Marc</span><button data-action="play">从这里出发 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></footer>
+  <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
+    <button class="close-button" data-close="info-dialog" aria-label="关闭详情"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <div id="info-content"></div>
+  </dialog>
+  <dialog class="quest-dialog" id="quest-dialog" aria-labelledby="quest-title">
+    <button class="close-button" data-close="quest-dialog" aria-label="关闭冒险体验"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <div class="battle-scene">
+      <div class="rail-slot" id="rail-slot"></div>
+      <img class="battle-art" loading="lazy" src="assets/redbridge/battle-scene.webp" alt="长着青苔的石书守桥者站在红桥前的石台上，等你解开封印。">
+      <div class="battle-location"><span>01 / 红桥驿站</span><strong id="quest-title">守桥者的试炼</strong></div>
+      <div class="guardian-wrap" id="guardian-wrap" aria-hidden="true"><span class="hit-text">修复 +1</span></div>
+      <div class="seal-status"><span id="seal-label">封印 3 / 3</span><div class="seal-track"><i id="seal-fill"></i></div><p id="scene-story">找回三个词，修复三段铁轨。</p></div>
+    </div>
+    <div class="quest-content" id="quest-content"></div>
+  </dialog>
 </body>
 </html>
