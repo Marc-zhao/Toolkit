@@ -22,7 +22,13 @@
         element.className = 'vq-monster';
         element.dataset.monsterKind = monster.id;
         element.style.setProperty('--monster-accent', monster.accent);
-        element.innerHTML = `<span class="vq-monster-sprite" aria-label="${monster.name}" role="img" style="--atlas-x:${monster.col * 50}%;--atlas-y:${monster.row * 100}%"></span>`;
+        const sprite = document.createElement('span');
+        sprite.className = 'vq-monster-sprite';
+        sprite.setAttribute('aria-label', monster.name);
+        sprite.setAttribute('role', 'img');
+        sprite.style.setProperty('--atlas-x', monster.col * 50 + '%');
+        sprite.style.setProperty('--atlas-y', monster.row * 100 + '%');
+        element.replaceChildren(sprite);
         element.closest('.mon-area')?.classList.add('vq-battle-stage');
     }
 
